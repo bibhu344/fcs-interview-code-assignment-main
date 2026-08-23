@@ -2,26 +2,32 @@ package com.fulfilment.application.monolith.warehouses.domain.usecases;
 
 import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
 import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehouseOperation;
-import com.fulfilment.application.monolith.warehouses.domain.ports.LocationResolver;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
+import com.fulfilment.application.monolith.warehouses.domain.validation.WarehouseValidator;
 import jakarta.enterprise.context.ApplicationScoped;
+import java.time.LocalDateTime;
 
 @ApplicationScoped
-public class CreateWarehouseUseCase implements CreateWarehouseOperation {
+public class CreateWarehouseUseCase
+        implements CreateWarehouseOperation {
 
   private final WarehouseStore warehouseStore;
-  private final LocationResolver locationResolver;
+  private final WarehouseValidator warehouseValidator;
 
-  public CreateWarehouseUseCase(WarehouseStore warehouseStore, LocationResolver locationResolver) {
+  public CreateWarehouseUseCase(
+          WarehouseStore warehouseStore,
+          WarehouseValidator warehouseValidator) {
     this.warehouseStore = warehouseStore;
-    this.locationResolver = locationResolver;
+    this.warehouseValidator = warehouseValidator;
   }
 
   @Override
   public void create(Warehouse warehouse) {
-    WarehouseRules.validate(warehouse, warehouseStore, locationResolver, null, false);
-    warehouse.createdAt = java.time.LocalDateTime.now();
+    warehouseValidator.validateForCreation(warehouse);
+
+    warehouse.createdAt = LocalDateTime.now();
     warehouse.archivedAt = null;
+
     warehouseStore.create(warehouse);
   }
 }
