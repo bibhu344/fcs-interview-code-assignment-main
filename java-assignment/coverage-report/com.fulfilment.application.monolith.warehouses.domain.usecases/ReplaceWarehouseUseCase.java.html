@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ReplaceWarehouseUseCase.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">java-code-assignment</a> &gt; <a href="index.source.html" class="el_package">com.fulfilment.application.monolith.warehouses.domain.usecases</a> &gt; <span class="el_source">ReplaceWarehouseUseCase.java</span></div><h1>ReplaceWarehouseUseCase.java</h1><pre class="source lang-java linenums">package com.fulfilment.application.monolith.warehouses.domain.usecases;
+
+import com.fulfilment.application.monolith.warehouses.domain.WarehouseNotFoundException;
+import com.fulfilment.application.monolith.warehouses.domain.WarehouseValidationException;
+import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
+import com.fulfilment.application.monolith.warehouses.domain.validation.WarehouseValidator;
+import jakarta.enterprise.context.ApplicationScoped;
+import java.time.LocalDateTime;
+
+@ApplicationScoped
+public class ReplaceWarehouseUseCase
+        implements ReplaceWarehouseOperation {
+
+  private final WarehouseStore warehouseStore;
+  private final WarehouseValidator warehouseValidator;
+
+  public ReplaceWarehouseUseCase(
+          WarehouseStore warehouseStore,
+<span class="fc" id="L21">          WarehouseValidator warehouseValidator) {</span>
+<span class="fc" id="L22">    this.warehouseStore = warehouseStore;</span>
+<span class="fc" id="L23">    this.warehouseValidator = warehouseValidator;</span>
+<span class="fc" id="L24">  }</span>
+
+  @Override
+  public void replace(Warehouse newWarehouse) {
+
+    // Validate the basic request before using the business-unit code.
+<span class="pc bpc" id="L30" title="2 of 4 branches missed.">    if (newWarehouse == null</span>
+            || newWarehouse.businessUnitCode == null
+<span class="pc bpc" id="L32" title="1 of 2 branches missed.">            || newWarehouse.businessUnitCode.isBlank()) {</span>
+<span class="nc" id="L33">      throw new WarehouseValidationException(</span>
+              &quot;Business unit code is required&quot;);
+    }
+
+    // Find the current active warehouse.
+<span class="fc" id="L38">    Warehouse currentWarehouse =</span>
+<span class="fc" id="L39">            warehouseStore.findByBusinessUnitCode(</span>
+<span class="fc" id="L40">                    newWarehouse.businessUnitCode.trim());</span>
+
+<span class="fc bfc" id="L42" title="All 2 branches covered.">    if (currentWarehouse == null) {</span>
+<span class="fc" id="L43">      throw new WarehouseNotFoundException(</span>
+              newWarehouse.businessUnitCode);
+    }
+
+    // Validate stock, capacity, location and location limits.
+<span class="fc" id="L48">    warehouseValidator.validateForReplacement(</span>
+            currentWarehouse,
+            newWarehouse);
+
+    // Archive the current warehouse.
+<span class="fc" id="L53">    currentWarehouse.archivedAt = LocalDateTime.now();</span>
+<span class="fc" id="L54">    warehouseStore.remove(currentWarehouse);</span>
+
+    // Create the replacement using the same business-unit code.
+<span class="fc" id="L57">    newWarehouse.businessUnitCode =</span>
+            currentWarehouse.businessUnitCode;
+<span class="fc" id="L59">    newWarehouse.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L60">    newWarehouse.archivedAt = null;</span>
+
+<span class="fc" id="L62">    warehouseStore.create(newWarehouse);</span>
+<span class="fc" id="L63">  }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

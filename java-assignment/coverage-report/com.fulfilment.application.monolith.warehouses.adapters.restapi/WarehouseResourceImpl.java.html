@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WarehouseResourceImpl.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">java-code-assignment</a> &gt; <a href="index.source.html" class="el_package">com.fulfilment.application.monolith.warehouses.adapters.restapi</a> &gt; <span class="el_source">WarehouseResourceImpl.java</span></div><h1>WarehouseResourceImpl.java</h1><pre class="source lang-java linenums">package com.fulfilment.application.monolith.warehouses.adapters.restapi;
+
+import com.fulfilment.application.monolith.warehouses.adapters.database.WarehouseRepository;
+import com.warehouse.api.WarehouseResource;
+import com.warehouse.api.beans.Warehouse;
+import com.fulfilment.application.monolith.warehouses.domain.WarehouseNotFoundException;
+import com.fulfilment.application.monolith.warehouses.domain.WarehouseValidationException;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ArchiveWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.CreateWarehouseOperation;
+import com.fulfilment.application.monolith.warehouses.domain.ports.ReplaceWarehouseOperation;
+import jakarta.enterprise.context.RequestScoped;
+import jakarta.inject.Inject;
+import jakarta.validation.constraints.NotNull;
+import jakarta.transaction.Transactional;
+import jakarta.ws.rs.BadRequestException;
+import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import org.jboss.resteasy.reactive.server.ServerResponseFilter;
+
+import java.util.List;
+
+@RequestScoped
+<span class="fc" id="L24">public class WarehouseResourceImpl implements WarehouseResource {</span>
+
+  @Inject private WarehouseRepository warehouseRepository;
+  @Inject CreateWarehouseOperation createWarehouseOperation;
+  @Inject ArchiveWarehouseOperation archiveWarehouseOperation;
+  @Inject ReplaceWarehouseOperation replaceWarehouseOperation;
+
+  @Override
+  public List&lt;Warehouse&gt; listAllWarehousesUnits() {
+<span class="fc" id="L33">    return warehouseRepository.getAll().stream().map(this::toWarehouseResponse).toList();</span>
+  }
+
+  @Override
+  @Transactional
+  public Warehouse createANewWarehouseUnit(@NotNull Warehouse data) {
+<span class="fc" id="L39">    var domainWarehouse = toDomain(data);</span>
+    try {
+<span class="fc" id="L41">      createWarehouseOperation.create(domainWarehouse);</span>
+<span class="fc" id="L42">      return toWarehouseResponse(domainWarehouse);</span>
+<span class="fc" id="L43">    } catch (WarehouseValidationException exception) {</span>
+<span class="fc" id="L44">      throw new BadRequestException(exception.getMessage());</span>
+    }
+  }
+  @ServerResponseFilter
+  public void setCreateResponseStatus(
+          ContainerRequestContext request,
+          ContainerResponseContext response) {
+
+<span class="fc" id="L52">    String path = request.getUriInfo().getPath();</span>
+
+<span class="fc bfc" id="L54" title="All 2 branches covered.">    if (&quot;POST&quot;.equals(request.getMethod())</span>
+<span class="pc bpc" id="L55" title="2 of 4 branches missed.">            &amp;&amp; (&quot;warehouse&quot;.equals(path) || &quot;warehouse/&quot;.equals(path))</span>
+<span class="nc bnc" id="L56" title="All 2 branches missed.">            &amp;&amp; response.getStatus() == 200) {</span>
+
+<span class="nc" id="L58">      response.setStatus(201);</span>
+    }
+<span class="fc" id="L60">  }</span>
+
+  @Override
+  public Warehouse getAWarehouseUnitByID(String id) {
+<span class="fc" id="L64">    var warehouse = warehouseRepository.findByIdentifier(id);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">    if (warehouse == null) {</span>
+<span class="fc" id="L66">      throw new NotFoundException(&quot;Active warehouse &quot; + id + &quot; does not exist&quot;);</span>
+    }
+<span class="fc" id="L68">    return toWarehouseResponse(warehouse);</span>
+  }
+
+  @Override
+  @Transactional
+  public void archiveAWarehouseUnitByID(String id) {
+<span class="fc" id="L74">    var warehouse = warehouseRepository.findByIdentifier(id);</span>
+<span class="fc bfc" id="L75" title="All 2 branches covered.">    if (warehouse == null) {</span>
+<span class="fc" id="L76">      throw new NotFoundException(&quot;Active warehouse &quot; + id + &quot; does not exist&quot;);</span>
+    }
+<span class="fc" id="L78">    archiveWarehouseOperation.archive(warehouse);</span>
+<span class="fc" id="L79">  }</span>
+
+  @Override
+  @Transactional
+  public Warehouse replaceTheCurrentActiveWarehouse(
+      String businessUnitCode, @NotNull Warehouse data) {
+<span class="pc bpc" id="L85" title="1 of 2 branches missed.">    if (data.getBusinessUnitCode() != null</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">        &amp;&amp; !businessUnitCode.equals(data.getBusinessUnitCode())) {</span>
+<span class="fc" id="L87">      throw new BadRequestException(</span>
+          &quot;Path and request business unit codes must match&quot;);
+    }
+<span class="fc" id="L90">    data.setBusinessUnitCode(businessUnitCode);</span>
+<span class="fc" id="L91">    var domainWarehouse = toDomain(data);</span>
+    try {
+<span class="fc" id="L93">      replaceWarehouseOperation.replace(domainWarehouse);</span>
+<span class="fc" id="L94">      return toWarehouseResponse(domainWarehouse);</span>
+<span class="fc" id="L95">    } catch (WarehouseNotFoundException exception) {</span>
+<span class="fc" id="L96">      throw new NotFoundException(exception.getMessage());</span>
+<span class="nc" id="L97">    } catch (WarehouseValidationException exception) {</span>
+<span class="nc" id="L98">      throw new BadRequestException(exception.getMessage());</span>
+    }
+  }
+
+  private Warehouse toWarehouseResponse(
+      com.fulfilment.application.monolith.warehouses.domain.models.Warehouse warehouse) {
+<span class="fc" id="L104">    var response = new Warehouse();</span>
+<span class="fc" id="L105">    response.setBusinessUnitCode(warehouse.businessUnitCode);</span>
+<span class="fc" id="L106">    response.setLocation(warehouse.location);</span>
+<span class="fc" id="L107">    response.setCapacity(warehouse.capacity);</span>
+<span class="fc" id="L108">    response.setStock(warehouse.stock);</span>
+
+<span class="fc" id="L110">    return response;</span>
+  }
+
+  private com.fulfilment.application.monolith.warehouses.domain.models.Warehouse toDomain(
+      Warehouse request) {
+<span class="fc" id="L115">    var warehouse =</span>
+        new com.fulfilment.application.monolith.warehouses.domain.models.Warehouse();
+<span class="fc" id="L117">    warehouse.businessUnitCode = request.getBusinessUnitCode();</span>
+<span class="fc" id="L118">    warehouse.location = request.getLocation();</span>
+<span class="fc" id="L119">    warehouse.capacity = request.getCapacity();</span>
+<span class="fc" id="L120">    warehouse.stock = request.getStock();</span>
+<span class="fc" id="L121">    return warehouse;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.12.202403310830</span></div></body></html>

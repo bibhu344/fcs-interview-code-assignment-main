@@ -1,0 +1,76 @@
+name: Java CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build, Test and Coverage
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:13.3
+
+        env:
+          POSTGRES_USER: quarkus_test
+          POSTGRES_PASSWORD: quarkus_test
+          POSTGRES_DB: quarkus_test
+
+        ports:
+          - 5432:5432
+
+        options: >-
+          --health-cmd="pg_isready
+          -U quarkus_test
+          -d quarkus_test"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    defaults:
+      run:
+        working-directory: java-assignment
+
+    env:
+      JAVA_TOOL_OPTIONS: -Dfile.encoding=UTF-8
+      QUARKUS_DATASOURCE_DEVSERVICES_ENABLED: false
+      QUARKUS_DATASOURCE_DB_KIND: postgresql
+      QUARKUS_DATASOURCE_USERNAME: quarkus_test
+      QUARKUS_DATASOURCE_PASSWORD: quarkus_test
+      QUARKUS_DATASOURCE_JDBC_URL: jdbc:postgresql://localhost:5432/quarkus_test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Make Maven wrapper executable
+        run: chmod +x mvnw
+
+      - name: Build, test and verify coverage
+        run: ./mvnw --batch-mode clean verify
+
+      - name: Upload JaCoCo coverage report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: jacoco-coverage-report
+          path: java-assignment/target/jacoco-report
+          if-no-files-found: warn
+          retention-days: 14
