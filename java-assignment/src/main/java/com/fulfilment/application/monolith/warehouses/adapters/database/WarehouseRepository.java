@@ -4,6 +4,8 @@ import com.fulfilment.application.monolith.warehouses.domain.models.Warehouse;
 import com.fulfilment.application.monolith.warehouses.domain.ports.WarehouseStore;
 import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.transaction.Transactional;
+
 import java.util.List;
 import java.time.LocalDateTime;
 
@@ -16,6 +18,7 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
   }
 
   @Override
+  @Transactional
   public void create(Warehouse warehouse) {
     DbWarehouse entity = new DbWarehouse();
     copy(warehouse, entity);
@@ -23,6 +26,7 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
   }
 
   @Override
+  @Transactional
   public void update(Warehouse warehouse) {
     DbWarehouse entity =
         find("businessUnitCode = ?1 and archivedAt is null", warehouse.businessUnitCode)
@@ -35,6 +39,7 @@ public class WarehouseRepository implements WarehouseStore, PanacheRepository<Db
   }
 
   @Override
+  @Transactional
   public void remove(Warehouse warehouse) {
     DbWarehouse entity =
         find("businessUnitCode = ?1 and archivedAt is null", warehouse.businessUnitCode)

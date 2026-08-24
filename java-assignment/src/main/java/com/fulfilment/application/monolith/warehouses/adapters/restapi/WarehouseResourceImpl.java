@@ -14,6 +14,10 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
+import org.jboss.resteasy.reactive.server.ServerResponseFilter;
+
 import java.util.List;
 
 @RequestScoped
@@ -38,6 +42,20 @@ public class WarehouseResourceImpl implements WarehouseResource {
       return toWarehouseResponse(domainWarehouse);
     } catch (WarehouseValidationException exception) {
       throw new BadRequestException(exception.getMessage());
+    }
+  }
+  @ServerResponseFilter
+  public void setCreateResponseStatus(
+          ContainerRequestContext request,
+          ContainerResponseContext response) {
+
+    String path = request.getUriInfo().getPath();
+
+    if ("POST".equals(request.getMethod())
+            && ("warehouse".equals(path) || "warehouse/".equals(path))
+            && response.getStatus() == 200) {
+
+      response.setStatus(201);
     }
   }
 
